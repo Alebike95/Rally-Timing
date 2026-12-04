@@ -9,18 +9,39 @@
 <body>
 <header><strong>RALLY <span>TIMING</span></strong><small id="connection">Configurazione da completare</small></header>
 <main>
-<section class="intro"><small>GPS EXPERIMENTAL TIMING</small><h1>Il tempo,<br>in diretta.</h1><p>Cronometraggio sperimentale tramite GPS dello smartphone.</p></section>
-<section class="panel" id="registration"><h2>Accedi alla prova</h2>
-<label for="event-code">Codice evento</label><input id="event-code" placeholder="Es. RALLY26" autocomplete="off">
+<section id="page-registration" class="page">
+<section class="panel" id="registration"><h2>Registrazione vettura</h2>
+<label for="event-code">Codice evento</label><input id="event-code" placeholder="Es. TPMS26" autocomplete="off">
 <label for="car-number">Numero vettura</label><input id="car-number" placeholder="Es. 25" inputmode="numeric">
 <label for="crew-name">Equipaggio (facoltativo)</label><input id="crew-name" placeholder="Nome equipaggio">
 <button id="join-btn">Entra nella prova</button><p id="message" aria-live="polite"></p></section>
-<section class="panel hidden" id="run-panel"><div class="twocol"><div><small>VETTURA</small><b id="run-car">—</b></div><div><small>EVENTO</small><b id="run-event">—</b></div></div>
+<section class="panel hidden" id="run-panel">
+<div class="twocol"><div><small>VETTURA</small><b id="run-car">—</b></div><div><small>EVENTO</small><b id="run-event">—</b></div></div>
 <div class="gps"><i id="gps-dot"></i><div><b id="gps-status">GPS non avviato</b><small id="gps-detail">Avvia il GPS e autorizza la posizione.</small></div></div>
-<button id="gps-btn">Avvia GPS</button><div class="timer" id="timer">00:00.0</div><p id="run-status" class="center">In attesa della partenza</p><button id="stop-btn" class="secondary" disabled>Ferma GPS</button></section>
-<section class="panel"><div class="heading"><h2>Classifica</h2><span>LIVE</span></div><p id="leaderboard-caption">Inserisci il codice evento per visualizzare la classifica.</p><div id="leaderboard">Nessun risultato disponibile.</div></section>
+<button id="gps-btn">Avvia GPS</button><div class="timer" id="timer">00:00.0</div>
+<p id="run-status" class="center">In attesa della partenza</p><p id="lap-status" class="center muted">Nessun giro in corso</p>
+<button id="stop-btn" class="secondary" disabled>Ferma GPS</button>
+</section>
+</section>
+
+<section id="page-classification" class="page hidden">
+<section class="panel">
+<div class="heading"><h2>Classifica</h2><span>LIVE</span></div>
+<p id="leaderboard-caption" class="muted">Accedi alla prova dalla pagina Registrazione.</p>
+<div id="classification-controls" class="filters hidden">
+<label for="car-filter">Vettura</label><select id="car-filter"><option value="">Tutte le vetture</option></select>
+<label for="lap-filter">Giro</label><select id="lap-filter"><option value="">Tutti i giri</option></select>
+<label class="checkline"><input type="checkbox" id="all-times" checked> Mostra tutti i tempi</label>
+</div>
+<div id="leaderboard">Nessun risultato disponibile.</div>
+</section>
+</section>
 <p class="warning">ATTENZIONE: tempi indicativi da GPS smartphone. Non è un sistema omologato e la visualizzazione al decimo non garantisce precisione di 0,1 secondi. Tenere l'app aperta in primo piano durante tutta la prova.</p>
-</main><footer>Rally Timing · Prototype 2026</footer>
+</main>
+<nav class="bottom-nav">
+<button class="nav-button active" id="nav-registration" data-page="registration">Registrazione</button>
+<button class="nav-button" id="nav-classification" data-page="classification">Classifica</button>
+</nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./js/config.js"></script><script src="./js/app.js"></script>
 <script>if('serviceWorker'in navigator) addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.warn));</script>
 </body></html>
