@@ -1,7 +1,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 let db=null,watch=null,wake=null,eventData=null,participant=null,stageData=null,channel=null;
-let previousFix=null,crossingBusy=false,startedAt=null,currentLapNumber=0,displayTimer=null,allRows=[],gpsLocked=false,unlockTimer=null;
+let previousFix=null,crossingBusy=false,startedAt=null,currentLapNumber=0,displayTimer=null,allRows=[],gpsLocked=false,unlockTimer=null,unlockJustCompleted=false;
 
 function msg(t,error=false){$('message').textContent=t;$('message').classList.toggle('error',error)}
 function showPage(name){
@@ -19,7 +19,7 @@ function init(){
  $('connection').textContent='Servizio pronto';
  $('join-btn').addEventListener('click',join);
  $('gps-btn').addEventListener('click',startGps);
- $('stop-btn').addEventListener('pointerdown',beginUnlock);$('stop-btn').addEventListener('pointerup',cancelUnlock);$('stop-btn').addEventListener('pointerleave',cancelUnlock);$('stop-btn').addEventListener('pointercancel',cancelUnlock);$('stop-btn').addEventListener('click',()=>{if(!gpsLocked)stopGps()});
+ $('stop-btn').addEventListener('pointerdown',beginUnlock);$('stop-btn').addEventListener('pointerup',cancelUnlock);$('stop-btn').addEventListener('pointerleave',cancelUnlock);$('stop-btn').addEventListener('pointercancel',cancelUnlock);$('stop-btn').addEventListener('click',()=>{if(unlockJustCompleted){unlockJustCompleted=false;return}if(!gpsLocked)stopGps()});
  $('nav-registration').addEventListener('click',()=>showPage('registration'));
  $('nav-classification').addEventListener('click',()=>showPage('classification'));
  $('car-filter').addEventListener('change',renderLeaderboard);
@@ -124,7 +124,7 @@ async function startGps(){
  gpsLocked=true;$('gps-lock').classList.remove('hidden');$('stop-btn').disabled=false;$('stop-btn').textContent='Tieni premuto 2 secondi per sbloccare';$('stop-btn').classList.remove('unlocked');$('lock-hint').textContent='Comandi protetti durante la prova';$('gps-btn').classList.add('hidden');$('run-status').textContent=startedAt===null?'GPS attivo · in attesa della linea di partenza':'GPS attivo · giro '+currentLapNumber+' in corso';
 }
 function gpsError(t){gpsLocked=false;$('gps-lock').classList.add('hidden');$('gps-btn').classList.remove('hidden');$('gps-dot').classList.remove('good');$('gps-status').textContent='GPS non disponibile';$('gps-detail').textContent=t;$('gps-btn').disabled=false}
-function beginUnlock(e){if(!gpsLocked)return;e.preventDefault();unlockTimer=setTimeout(()=>{gpsLocked=false;$('stop-btn').textContent='Ferma GPS';$('stop-btn').classList.add('unlocked');$('lock-hint').textContent='Controlli sbloccati · premi Ferma GPS';},2000)}
+function beginUnlock(e){if(!gpsLocked)return;e.preventDefault();unlockTimer=setTimeout(()=>{gpsLocked=false;unlockJustCompleted=true;$('stop-btn').textContent='Ferma GPS';$('stop-btn').classList.add('unlocked');$('lock-hint').textContent='Controlli sbloccati · premi Ferma GPS';},2000)}
 function cancelUnlock(){if(unlockTimer){clearTimeout(unlockTimer);unlockTimer=null}}
 async function stopGps(){
  if(gpsLocked)return;
