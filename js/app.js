@@ -40,11 +40,27 @@ async function join() {
     if (se) throw se;
     if (!s) throw Error('La fase GPS non è ancora stata attivata dall’organizzazione.');
 
-    const { data: p, error: pe } = await db.rpc('join_rally_event', {
-      p_event_id: e.id, p_car_number: car, p_crew_name: crew || null
-    });
-    if (pe) throw pe;
-    if (!p || !p.id || !p.access_token) throw Error('Registrazione incompleta: token equipaggio non ricevuto.');
+    let p = null;
+    const savedRaw = localStorage.getItem('rallyTimingSession');
+    if (savedRaw) {
+      try {
+        const saved = JSON.parse(savedRaw);
+        if (saved.eventId === e.id && saved.carNumber === car && saved.participant && saved.participant.access_token) {
+          p = saved.participant;
+        }
+      } catch (_) { localStorage.removeItem('rallyTimingSession'); }
+    }
+    if (!p) {
+      const { data, error: pe } = await db.rpc('join_rally_event', {
+        p_event_id: e.id, p_car_number: car, p_crew_name: crew || null
+      });
+      if (pe) throw pe;
+      p = data;
+      if (!p || !p.id || !p.access_token) throw Error('Registrazione incompleta: token equipaggio non ricevuto.');
+      localStorage.setItem('rallyTimingSession', JSON.stringify({
+        eventId: e.id, carNumber: car, participant: p
+      }));
+    }
 
     eventData = e; stageData = s; participant = p;
     $('registration').classList.add('hidden');
