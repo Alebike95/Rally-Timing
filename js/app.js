@@ -1,7 +1,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 let db=null,watch=null,wake=null,eventData=null,participant=null,stageData=null,channel=null;
-let previousFix=null,crossingBusy=false,startedAt=null,currentLapNumber=0,displayTimer=null,allRows=[],gpsLocked=false,unlockTimer=null,unlockJustCompleted=false;
+let previousFix=null,crossingBusy=false,startedAt=null,currentLapNumber=0,displayTimer=null,allRows=[],gpsLocked=false,unlockTimer=null,unlockJustCompleted=false,lastPositionSentAt=0,positionSendBusy=false;
 
 function msg(t,error=false){$('message').textContent=t;$('message').classList.toggle('error',error)}
 function showPage(name){
@@ -82,7 +82,24 @@ function detectCrossing(a,b,line){
  const f=s1/(s1-s2);if(f<0||f>1)return null;const ix=p1.x+(p2.x-p1.x)*f,iy=p1.y+(p2.y-p1.y)*f,along=((ix-l1.x)*vx+(iy-l1.y)*vy)/len2,margin=Math.max(0,Math.min(.15,(line.width||15)/Math.sqrt(len2)));
  if(along < -margin||along>1+margin)return null;return new Date(a.timestamp+(b.timestamp-a.timestamp)*f).toISOString();
 }
-function fixToSample(pos){return{lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:pos.coords.accuracy,timestamp:pos.timestamp}}
+function fixToSample(pos){return{lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:pos.coords.accuracy,heading:pos.coords.heading,speed:pos.coords.speed,timestamp:pos.timestamp}}
+async function sendTrackingPosition(sample){
+ if(!participant?.id||!participant?.access_token||positionSendBusy)return;
+ const now=Date.now();if(now-lastPositionSentAt<5000)return;
+ lastPositionSentAt=now;positionSendBusy=true;
+ try{
+  const {error}=await db.rpc('update_vehicle_position',{
+   p_participant_id:participant.id,p_access_token:participant.access_token,
+   p_latitude:sample.lat,p_longitude:sample.lng,
+   p_accuracy:Math.min(10000,Math.max(0,sample.accuracy||0)),
+   p_heading:Number.isFinite(sample.heading)?sample.heading:null,
+   p_speed:Number.isFinite(sample.speed)?sample.speed:null,
+   p_recorded_at:new Date(sample.timestamp).toISOString()
+  });
+  if(error)console.warn('Invio posizione tracking non riuscito:',error.message);
+ }catch(e){console.warn('Tracking non disponibile:',e)}
+ finally{positionSendBusy=false}
+}
 function lineFromStage(prefix){return{lat1:stageData[prefix+'_lat'],lng1:stageData[prefix+'_lng'],lat2:stageData[prefix+'_lat2'],lng2:stageData[prefix+'_lng2'],width:stageData.line_half_width_m}}
 async function submitCrossing(kind,isoTime){
  if(crossingBusy||!participant||!stageData)return;crossingBusy=true;
@@ -111,7 +128,7 @@ async function startGps(){
  $('gps-btn').disabled=true;$('gps-status').textContent='Ricerca segnale GPS';
  try{if('wakeLock'in navigator)wake=await navigator.wakeLock.request('screen')}catch(_){}
  watch=navigator.geolocation.watchPosition(pos=>{
-  const sample=fixToSample(pos),accuracy=Math.round(sample.accuracy);
+  const sample=fixToSample(pos),accuracy=Math.round(sample.accuracy);sendTrackingPosition(sample);
   $('gps-dot').classList.toggle('good',accuracy<=30);$('gps-status').textContent=accuracy<=15?'GPS disponibile':'GPS con precisione limitata';
   $('gps-detail').textContent='Precisione dichiarata ±'+accuracy+' m · '+new Date(sample.timestamp).toLocaleTimeString();
   if(accuracy>30){previousFix=null;$('run-status').textContent='Segnale GPS troppo impreciso per rilevare il passaggio';return}
