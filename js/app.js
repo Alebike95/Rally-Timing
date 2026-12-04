@@ -115,6 +115,7 @@ async function startGps(){
   $('gps-dot').classList.toggle('good',accuracy<=30);$('gps-status').textContent=accuracy<=15?'GPS disponibile':'GPS con precisione limitata';
   $('gps-detail').textContent='Precisione dichiarata ±'+accuracy+' m · '+new Date(sample.timestamp).toLocaleTimeString();
   if(accuracy>30){previousFix=null;$('run-status').textContent='Segnale GPS troppo impreciso per rilevare il passaggio';return}
+  if($('run-status').textContent==='Segnale GPS troppo impreciso per rilevare il passaggio'){$('run-status').textContent=startedAt===null?'GPS attivo · in attesa della linea di partenza':'GPS attivo · giro '+currentLapNumber+' in corso'}
   if(previousFix&&!crossingBusy){
    const kind=startedAt===null?'start':'finish',crossing=detectCrossing(previousFix,sample,lineFromStage(kind));
    if(crossing)submitCrossing(kind,crossing);
