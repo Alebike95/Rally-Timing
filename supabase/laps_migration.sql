@@ -57,7 +57,9 @@ where e.status = 'active';
 revoke all on public.leaderboard from public;
 grant select on public.leaderboard to anon, authenticated;
 
-create or replace function public.record_rally_crossing(
+drop function if exists public.record_rally_crossing(uuid, uuid, uuid, text, timestamptz);
+
+create function public.record_rally_crossing(
   p_participant_id uuid,
   p_access_token uuid,
   p_stage_id uuid,
