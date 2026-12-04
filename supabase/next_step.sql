@@ -109,7 +109,7 @@ begin
     raise exception 'Autorizzazione equipaggio non valida';
   end if;
 
-  select * into v_stage
+  select s.* into v_stage
   from public.stages s
   join public.events e on e.id = s.event_id
   where s.id = p_stage_id
