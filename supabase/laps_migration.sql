@@ -33,7 +33,9 @@ using (exists (
   where e.id = timing_laps.event_id and e.status = 'active'
 ));
 
-create or replace view public.leaderboard
+drop view if exists public.leaderboard;
+
+create view public.leaderboard
 with (security_invoker = false)
 as
 select
