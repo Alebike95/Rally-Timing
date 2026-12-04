@@ -60,8 +60,6 @@ begin
 
   insert into public.participants (event_id, car_number, crew_name)
   values (p_event_id, trim(p_car_number), nullif(trim(p_crew_name), ''))
-  on conflict (event_id, car_number)
-  do update set crew_name = excluded.crew_name
   returning * into v;
 
   return v;
