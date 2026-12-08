@@ -4,6 +4,7 @@ let db=null,watch=null,wake=null,eventData=null,participant=null,stageData=null,
 let previousFix=null,crossingBusy=false,startedAt=null,currentLapNumber=0,displayTimer=null,allRows=[],gpsLocked=false,unlockTimer=null,unlockJustCompleted=false,lastPositionSentAt=0,positionSendBusy=false;
 
 function msg(t,error=false){$('message').textContent=t;$('message').classList.toggle('error',error)}
+async function fingerprint(value){const bytes=new TextEncoder().encode(value);const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')}
 function showPage(name){
   $('page-registration').classList.toggle('hidden',name!=='registration');
   $('page-classification').classList.toggle('hidden',name!=='classification');
@@ -27,15 +28,17 @@ function init(){
  $('all-times').addEventListener('change',renderLeaderboard);
 }
 async function join(){
- const code=$('event-code').value.trim().toUpperCase(),car=$('car-number').value.trim(),crew=$('crew-name').value.trim();
- if(!code||!car)return msg('Inserisci codice evento e numero vettura.',true);
+ const code=$('event-code').value.trim().toUpperCase(),inviteCode=$('invite-code').value.trim().toUpperCase();
+ if(!code||!inviteCode)return msg('Inserisci il codice evento e il codice individuale.',true);
  $('join-btn').disabled=true;msg('Ricerca evento e configurazione della prova…');
  try{
   const {data:e,error:ee}=await db.from('events').select('id,name,code,status').eq('code',code).eq('status','active').maybeSingle();if(ee)throw ee;if(!e)throw Error('Evento non trovato o non attivato.');
   const {data:s,error:se}=await db.from('stages').select('id,event_id,name,start_lat,start_lng,start_lat2,start_lng2,finish_lat,finish_lng,finish_lat2,finish_lng2,line_half_width_m,active').eq('event_id',e.id).eq('active',true).maybeSingle();if(se)throw se;if(!s)throw Error('La fase GPS non è attiva.');
+  const inviteFingerprint=await fingerprint(inviteCode);
   let p=null;const savedRaw=localStorage.getItem('rallyTimingSession');
-  if(savedRaw){try{const saved=JSON.parse(savedRaw);if(saved.eventId===e.id&&saved.carNumber===car&&saved.participant?.access_token)p=saved.participant;}catch(_){localStorage.removeItem('rallyTimingSession')}}
-  if(!p){const {data,error}=await db.rpc('join_rally_event',{p_event_id:e.id,p_car_number:car,p_crew_name:crew||null});if(error)throw error;p=Array.isArray(data)?data[0]:data;if(!p?.id||!p?.access_token)throw Error('Registrazione incompleta: token equipaggio non ricevuto.');localStorage.setItem('rallyTimingSession',JSON.stringify({eventId:e.id,carNumber:car,participant:p}));}
+  if(savedRaw){try{const saved=JSON.parse(savedRaw);if(saved.eventId===e.id&&saved.inviteFingerprint===inviteFingerprint&&saved.participant?.access_token)p=saved.participant;}catch(_){localStorage.removeItem('rallyTimingSession')}}
+  if(!p){const {data,error}=await db.rpc('redeem_event_invite',{p_event_code:code,p_invite_code:inviteCode});if(error)throw error;p=Array.isArray(data)?data[0]:data;if(!p?.id||!p?.access_token||!p?.car_number)throw Error('Invito non valido o già utilizzato. Contatta l’organizzatore.');localStorage.setItem('rallyTimingSession',JSON.stringify({eventId:e.id,inviteFingerprint,participant:p}));}
+  const car=p.car_number;
   eventData=e;stageData=s;participant=p;
   $('registration').classList.add('hidden');$('run-panel').classList.remove('hidden');
   $('run-car').textContent=car;$('run-event').textContent=e.name;$('leaderboard-caption').textContent='Classifica · '+e.name;
