@@ -2,19 +2,19 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#101820">
-<meta name="description" content="Mappa pubblica delle vetture Rally Timing">
-<link rel="icon" href="./icons/icon.svg">
 <link rel="stylesheet" href="./css/tracking.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<title>Rally Timing · Tracking</title>
+<title>Rally Timing · Tracking condiviso</title>
 </head>
 <body>
-<header><a href="./" class="brand">RALLY <span>TIMING</span></a><div class="live"><i></i> TRACKING LIVE</div></header>
+<header><a href="./" class="brand">RALLY <span>TIMING</span></a><div class="live"><i></i> TRACKING CONDIVISO</div></header>
 <main>
 <section class="toolbar">
-<div><h1>Tracking vetture</h1><p id="summary">Caricamento posizioni…</p></div>
+<div><h1>Tracking vetture</h1><p id="summary">Verifica del collegamento…</p></div>
 <button id="refresh" type="button">Aggiorna</button>
 </section>
 <div class="layout">
@@ -22,7 +22,7 @@
 <aside class="side">
 <div class="side-head"><strong>Vetture</strong><span id="car-count">0</span></div>
 <div id="cars"><p class="empty">In attesa delle prime posizioni GPS.</p></div>
-<p class="footnote">La posizione viene aggiornata quando l'equipaggio ha l'app aperta e il GPS attivo. Un'indicazione non aggiornata non significa necessariamente che la vettura sia ferma.</p>
+<p class="footnote">La posizione visualizzata è l'ultimo dato ricevuto durante l'evento. Il link può essere inoltrato: condividilo solo con persone autorizzate. La mappa non mostra lo storico degli spostamenti.</p>
 </aside>
 </div>
 </main>
