@@ -15,6 +15,7 @@ Il fatto che il gestore della piattaforma sia titolare autonomo per alcuni tratt
 
 ## Modelli inclusi
 
+- `individual-invites-rally-timing.md`: procedura inviti monouso per vettura.
 - `privacy-policy-template.md`: informativa del gestore per i trattamenti di cui è titolare.
 - `event-notice-template.md`: informativa specifica per l'evento, da completare con l'organizzatore.
 - `terms-template.md`: condizioni d'uso.
