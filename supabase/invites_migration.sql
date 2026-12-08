@@ -44,6 +44,10 @@ create table if not exists public.participant_invites (
 create index if not exists participant_invites_event_idx
   on public.participant_invites(event_id);
 
+create unique index if not exists participant_invites_one_open_per_car_idx
+  on public.participant_invites(event_id, car_number)
+  where redeemed_at is null and revoked_at is null;
+
 alter table public.participant_invites enable row level security;
 revoke all on table public.participant_invites from public, anon, authenticated;
 
@@ -98,6 +102,10 @@ begin
 
   insert into public.participants(event_id, car_number, crew_name)
   values (v_event.id, v_invite.car_number, v_invite.crew_name)
+  on conflict (event_id, car_number)
+  do update set
+    crew_name = excluded.crew_name,
+    access_token = gen_random_uuid()
   returning * into v_participant;
 
   update public.participant_invites
