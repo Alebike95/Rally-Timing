@@ -6,6 +6,32 @@
 -- salvato il suo hash SHA-256. Chiunque possieda il link può vedere le sole posizioni
 -- correnti dell'evento associato: il link è quindi una credenziale bearer, non un login.
 
+create or replace function public.hash_event_tracking_token(p_token uuid)
+returns bytea
+language plpgsql
+immutable
+security definer
+set search_path = ''
+as $
+declare
+  v_hash bytea;
+  v_input bytea := pg_catalog.convert_to(p_token::text, 'UTF8');
+begin
+  -- Supabase può installare pgcrypto nello schema extensions; installazioni
+  -- precedenti possono invece averlo nello schema public.
+  if pg_catalog.to_regprocedure('extensions.digest(bytea,text)') is not null then
+    execute 'select extensions.digest($1, $2)' into v_hash using v_input, 'sha256';
+  elsif pg_catalog.to_regprocedure('public.digest(bytea,text)') is not null then
+    execute 'select public.digest($1, $2)' into v_hash using v_input, 'sha256';
+  else
+    raise exception 'Funzione digest di pgcrypto non disponibile: verificare installazione pgcrypto';
+  end if;
+  return v_hash;
+end;
+$;
+
+revoke all on function public.hash_event_tracking_token(uuid) from public, anon, authenticated;
+
 create table if not exists public.event_tracking_links (
   event_id uuid primary key references public.events(id) on delete cascade,
   token_hash bytea not null unique,
@@ -50,10 +76,7 @@ as $$
   join public.events e on e.id = l.event_id
   join public.vehicle_positions vp on vp.event_id = e.id
   join public.participants p on p.id = vp.participant_id
-  where l.token_hash = public.digest(
-          pg_catalog.convert_to(p_share_token::text, 'UTF8'),
-          'sha256'
-        )
+  where l.token_hash = public.hash_event_tracking_token(p_share_token)
     and l.enabled = true
     and (l.expires_at is null or l.expires_at > now())
     and e.status = 'active'
@@ -92,13 +115,15 @@ for each row
 when (old.status is distinct from new.status)
 execute function public.purge_event_live_tracking_on_close();
 
+revoke all on function public.purge_event_live_tracking_on_close() from public, anon, authenticated;
+
 -- Generazione del link (eseguire nel SQL Editor per ogni evento, sostituendo l'UUID):
 -- WITH token AS (SELECT gen_random_uuid() AS value),
 -- inserted AS (
 --   INSERT INTO public.event_tracking_links(event_id, token_hash, enabled, expires_at)
 --   SELECT
 --     'UUID-EVENTO'::uuid,
---     public.digest(pg_catalog.convert_to(token.value::text, 'UTF8'), 'sha256'),
+--     public.hash_event_tracking_token(token.value),
 --     true,
 --     '2026-12-10 23:59:59+01'::timestamptz
 --   FROM token
