@@ -28,7 +28,7 @@ Consegnare a ogni equipaggio soltanto il proprio codice, insieme al codice event
 - Numero vettura ed eventuale nome equipaggio vengono recuperati dall'invito.
 - Il codice contiene 128 bit casuali, è monouso; l'app salva localmente il token tecnico per riaprire la sessione sullo stesso browser/dispositivo.
 - Il codice invito non viene salvato in chiaro nel browser: viene usata un'impronta SHA-256 per ritrovare la sessione locale.
-- Se la memoria locale viene cancellata o si cambia dispositivo dopo il riscatto, contattare l'organizzatore per un nuovo invito.
+- Se la memoria locale viene cancellata o si cambia dispositivo dopo il riscatto, contattare l'organizzatore per un nuovo invito. Il nuovo riscatto invalida il token tecnico precedente per quella vettura.
 - Il token tecnico resta nel dispositivo: proteggere il dispositivo e non condividerne i dati del browser.
 
 ## Limiti della prima versione
