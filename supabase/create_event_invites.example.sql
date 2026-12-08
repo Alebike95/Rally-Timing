@@ -13,7 +13,7 @@ generated as (
   select
     r.car_number,
     r.crew_name,
-    upper(encode(gen_random_bytes(5), 'hex')) as invite_code
+    upper(encode(gen_random_bytes(16), 'hex')) as invite_code
   from roster r
 ),
 inserted as (
