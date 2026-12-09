@@ -10,10 +10,9 @@
 <header><strong>RALLY <span>TIMING</span></strong><small id="connection">Configurazione da completare</small></header>
 <main>
 <section id="page-registration" class="page">
-<section class="panel" id="registration"><h2>Registrazione vettura</h2>
+<section class="panel" id="registration"><h2>Accesso equipaggio</h2>
 <label for="event-code">Codice evento</label><input id="event-code" placeholder="Es. TPMS26" autocomplete="off">
-<label for="car-number">Numero vettura</label><input id="car-number" placeholder="Es. 25" inputmode="numeric">
-<label for="crew-name">Equipaggio (facoltativo)</label><input id="crew-name" placeholder="Nome equipaggio">
+<label for="invite-code">Codice individuale</label><input id="invite-code" placeholder="Codice ricevuto dall’organizzatore" autocomplete="one-time-code" autocapitalize="characters">
 <button id="join-btn">Entra nella prova</button><p id="message" aria-live="polite"></p></section>
 <section class="panel hidden" id="run-panel">
 <div class="twocol"><div><small>VETTURA</small><b id="run-car">—</b></div><div><small>EVENTO</small><b id="run-event">—</b></div></div>
@@ -27,7 +26,10 @@
 <section id="page-classification" class="page hidden">
 <section class="panel">
 <div class="heading"><h2>Classifica</h2><span>LIVE</span></div>
-<p id="leaderboard-caption" class="muted">Accedi alla prova dalla pagina Registrazione.</p>
+<p id="leaderboard-caption" class="muted">Seleziona un evento per consultare la classifica pubblica.</p>
+<div class="filters">
+<label for="public-event-select">Evento</label><select id="public-event-select"><option value="">Caricamento eventi…</option></select>
+</div>
 <div id="classification-controls" class="filters hidden">
 <label for="car-filter">Vettura</label><select id="car-filter"><option value="">Tutte le vetture</option></select>
 <label for="lap-filter">Giro</label><select id="lap-filter"><option value="">Tutti i giri</option></select>

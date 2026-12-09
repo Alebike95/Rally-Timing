@@ -1,9 +1,10 @@
 (() => {
 const $ = id => document.getElementById(id);
-let db=null,watch=null,wake=null,eventData=null,participant=null,stageData=null,channel=null;
+let db=null,watch=null,wake=null,eventData=null,participant=null,stageData=null,channel=null,publicChannel=null,publicEventId=null;
 let previousFix=null,crossingBusy=false,startedAt=null,currentLapNumber=0,displayTimer=null,allRows=[],gpsLocked=false,unlockTimer=null,unlockJustCompleted=false,lastPositionSentAt=0,positionSendBusy=false;
 
 function msg(t,error=false){$('message').textContent=t;$('message').classList.toggle('error',error)}
+async function fingerprint(value){const bytes=new TextEncoder().encode(value);const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')}
 function showPage(name){
   $('page-registration').classList.toggle('hidden',name!=='registration');
   $('page-classification').classList.toggle('hidden',name!=='classification');
@@ -21,21 +22,24 @@ function init(){
  $('gps-btn').addEventListener('click',startGps);
  $('stop-btn').addEventListener('pointerdown',beginUnlock);$('stop-btn').addEventListener('pointerup',cancelUnlock);$('stop-btn').addEventListener('pointerleave',cancelUnlock);$('stop-btn').addEventListener('pointercancel',cancelUnlock);$('stop-btn').addEventListener('click',()=>{if(unlockJustCompleted){unlockJustCompleted=false;return}if(!gpsLocked)stopGps()});
  $('nav-registration').addEventListener('click',()=>showPage('registration'));
- $('nav-classification').addEventListener('click',()=>showPage('classification'));
+ $('nav-classification').addEventListener('click',()=>{showPage('classification');loadPublicEvents();});
+ $('public-event-select').addEventListener('change',()=>selectPublicEvent($('public-event-select').value));
  $('car-filter').addEventListener('change',renderLeaderboard);
  $('lap-filter').addEventListener('change',renderLeaderboard);
  $('all-times').addEventListener('change',renderLeaderboard);
 }
 async function join(){
- const code=$('event-code').value.trim().toUpperCase(),car=$('car-number').value.trim(),crew=$('crew-name').value.trim();
- if(!code||!car)return msg('Inserisci codice evento e numero vettura.',true);
+ const code=$('event-code').value.trim().toUpperCase(),inviteCode=$('invite-code').value.trim().toUpperCase();
+ if(!code||!inviteCode)return msg('Inserisci il codice evento e il codice individuale.',true);
  $('join-btn').disabled=true;msg('Ricerca evento e configurazione della prova…');
  try{
   const {data:e,error:ee}=await db.from('events').select('id,name,code,status').eq('code',code).eq('status','active').maybeSingle();if(ee)throw ee;if(!e)throw Error('Evento non trovato o non attivato.');
   const {data:s,error:se}=await db.from('stages').select('id,event_id,name,start_lat,start_lng,start_lat2,start_lng2,finish_lat,finish_lng,finish_lat2,finish_lng2,line_half_width_m,active').eq('event_id',e.id).eq('active',true).maybeSingle();if(se)throw se;if(!s)throw Error('La fase GPS non è attiva.');
+  const inviteFingerprint=await fingerprint(inviteCode);
   let p=null;const savedRaw=localStorage.getItem('rallyTimingSession');
-  if(savedRaw){try{const saved=JSON.parse(savedRaw);if(saved.eventId===e.id&&saved.carNumber===car&&saved.participant?.access_token)p=saved.participant;}catch(_){localStorage.removeItem('rallyTimingSession')}}
-  if(!p){const {data,error}=await db.rpc('join_rally_event',{p_event_id:e.id,p_car_number:car,p_crew_name:crew||null});if(error)throw error;p=Array.isArray(data)?data[0]:data;if(!p?.id||!p?.access_token)throw Error('Registrazione incompleta: token equipaggio non ricevuto.');localStorage.setItem('rallyTimingSession',JSON.stringify({eventId:e.id,carNumber:car,participant:p}));}
+  if(savedRaw){try{const saved=JSON.parse(savedRaw);if(saved.eventId===e.id&&saved.inviteFingerprint===inviteFingerprint&&saved.participant?.access_token)p=saved.participant;}catch(_){localStorage.removeItem('rallyTimingSession')}}
+  if(!p){const {data,error}=await db.rpc('redeem_event_invite',{p_event_code:code,p_invite_code:inviteCode});if(error)throw error;p=Array.isArray(data)?data[0]:data;if(!p?.id||!p?.access_token||!p?.car_number)throw Error('Invito non valido o già utilizzato. Contatta l’organizzatore.');localStorage.setItem('rallyTimingSession',JSON.stringify({eventId:e.id,inviteFingerprint,participant:p}));}
+  const car=p.car_number;
   eventData=e;stageData=s;participant=p;
   $('registration').classList.add('hidden');$('run-panel').classList.remove('hidden');
   $('run-car').textContent=car;$('run-event').textContent=e.name;$('leaderboard-caption').textContent='Classifica · '+e.name;
@@ -47,9 +51,34 @@ async function join(){
   channel=db.channel('laps-'+e.id).on('postgres_changes',{event:'*',schema:'public',table:'timing_laps'},leaderboard).subscribe();
  }catch(e){msg(e.message||'Errore di accesso.',true);$('join-btn').disabled=false}
 }
-async function leaderboard(){
- if(!eventData)return;
- const {data,error}=await db.from('leaderboard').select('car_number,crew_name,lap_number,elapsed_ms,status,start_at,finish_at').eq('event_id',eventData.id).order('elapsed_ms',{ascending:true,nullsFirst:false});
+async function loadPublicEvents(){
+ if(!db)return;
+ const select=$('public-event-select');
+ select.disabled=true;
+ const {data,error}=await db.from('events').select('id,name,code').eq('status','active').order('created_at',{ascending:false});
+ select.replaceChildren();
+ if(error){select.add(new Option('Errore nel caricamento eventi',''));$('leaderboard-caption').textContent='Impossibile caricare gli eventi.';select.disabled=false;return}
+ if(!data?.length){select.add(new Option('Nessun evento attivo',''));$('leaderboard-caption').textContent='Al momento non ci sono eventi attivi.';select.disabled=false;$('leaderboard').textContent='Nessuna classifica disponibile.';return}
+ select.add(new Option('Seleziona un evento',''));
+ data.forEach(e=>select.add(new Option(e.name+' ('+e.code+')',e.id)));
+ const preferred=(eventData?.id&&data.some(e=>e.id===eventData.id))?eventData.id:(publicEventId&&data.some(e=>e.id===publicEventId)?publicEventId:data[0].id);
+ select.value=preferred;
+ select.disabled=false;
+ await selectPublicEvent(preferred);
+}
+async function selectPublicEvent(eventId){
+ if(!eventId)return;
+ publicEventId=eventId;
+ const option=$('public-event-select').selectedOptions[0];
+ $('leaderboard-caption').textContent='Classifica pubblica · '+(option?.textContent||'evento selezionato');
+ $('classification-controls').classList.remove('hidden');
+ await leaderboard(eventId);
+ if(publicChannel)await db.removeChannel(publicChannel);
+ publicChannel=db.channel('public-laps-'+eventId).on('postgres_changes',{event:'*',schema:'public',table:'timing_laps',filter:'event_id=eq.'+eventId},()=>leaderboard(eventId)).subscribe();
+}
+async function leaderboard(eventId=eventData?.id){
+ if(!eventId)return;
+ const {data,error}=await db.from('leaderboard').select('car_number,crew_name,lap_number,elapsed_ms,status,start_at,finish_at').eq('event_id',eventId).order('elapsed_ms',{ascending:true,nullsFirst:false});
  if(error){console.warn(error);return}
  allRows=data||[];
  const cars=[...new Set(allRows.map(r=>r.car_number))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
@@ -70,8 +99,8 @@ function renderLeaderboard(){
  const root=$('leaderboard');root.replaceChildren();
  if(!rows.length){root.textContent='Nessun tempo disponibile per i filtri selezionati.';return}
  const table=document.createElement('table'),head=document.createElement('tr');
- ['Pos.','Vettura','Giro','Tempo'].forEach(x=>{const th=document.createElement('th');th.textContent=x;head.append(th)});table.append(head);
- rows.forEach((r,i)=>{const tr=document.createElement('tr');[i+1,r.car_number,r.lap_number,fmt(r.elapsed_ms)].forEach(x=>{const td=document.createElement('td');td.textContent=x;tr.append(td)});table.append(tr)});
+ ['Pos.','Vettura','Equipaggio','Giro','Tempo'].forEach(x=>{const th=document.createElement('th');th.textContent=x;head.append(th)});table.append(head);
+ rows.forEach((r,i)=>{const tr=document.createElement('tr');[i+1,r.car_number,r.crew_name||'—',r.lap_number,fmt(r.elapsed_ms)].forEach(x=>{const td=document.createElement('td');td.textContent=x;tr.append(td)});table.append(tr)});
  root.append(table);
 }
 function fmt(ms){return String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms%60000/1000)).padStart(2,'0')+'.'+Math.floor(ms%1000/100)}
@@ -118,7 +147,7 @@ async function submitCrossing(kind,isoTime){
    $('lap-status').textContent='In attesa della partenza del giro '+(currentLapNumber+1);
    startedAt=null;localStorage.removeItem('rallyTimingActiveLap');
   }
-  await leaderboard();
+  await leaderboard(eventData?.id);
  }catch(e){$('run-status').textContent='Errore invio passaggio: '+(e.message||'riprova');console.error(e)}
  finally{crossingBusy=false}
 }

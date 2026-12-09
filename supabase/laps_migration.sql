@@ -40,8 +40,6 @@ with (security_invoker = false)
 as
 select
   tl.event_id,
-  tl.stage_id,
-  tl.participant_id,
   p.car_number,
   p.crew_name,
   tl.lap_number,
@@ -54,7 +52,7 @@ join public.participants p on p.id = tl.participant_id
 join public.events e on e.id = tl.event_id
 where e.status = 'active';
 
-revoke all on public.leaderboard from public;
+revoke all on public.leaderboard from public, anon, authenticated;
 grant select on public.leaderboard to anon, authenticated;
 
 drop function if exists public.record_rally_crossing(uuid, uuid, uuid, text, timestamptz);
