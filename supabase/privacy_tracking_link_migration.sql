@@ -1,5 +1,5 @@
 -- Privacy Core v1 — accesso al tracking tramite link non enumerabile.
--- Eseguire DOPO schema.sql, next_step.sql e tracking_migration.sql.
+-- Eseguire DOPO schema.sql, next_step.sql, tracking_migration.sql e laps_migration.sql.
 -- Questa migrazione NON va eseguita prima di aver verificato il backup del progetto.
 --
 -- Il token grezzo viene conservato soltanto nel link condiviso. Nel database viene
