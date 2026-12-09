@@ -43,6 +43,11 @@ create table if not exists public.event_tracking_links (
 alter table public.event_tracking_links enable row level security;
 revoke all on table public.event_tracking_links from public, anon, authenticated;
 
+-- La tabella delle posizioni non deve essere interrogabile direttamente dal browser.
+-- L'accesso in lettura passa esclusivamente dalla RPC get_live_tracking con token evento.
+alter table public.vehicle_positions enable row level security;
+revoke all on table public.vehicle_positions from public, anon, authenticated;
+
 -- Elimina la precedente esposizione anonima di TUTTI gli eventi attivi.
 revoke all on public.live_tracking from public, anon, authenticated;
 
