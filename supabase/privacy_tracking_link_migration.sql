@@ -12,7 +12,7 @@ language plpgsql
 immutable
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_hash bytea;
   v_input bytea := pg_catalog.convert_to(p_token::text, 'UTF8');
