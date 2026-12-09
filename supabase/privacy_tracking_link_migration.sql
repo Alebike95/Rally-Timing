@@ -48,6 +48,11 @@ revoke all on table public.event_tracking_links from public, anon, authenticated
 alter table public.vehicle_positions enable row level security;
 revoke all on table public.vehicle_positions from public, anon, authenticated;
 
+-- La classifica resta pubblica per gli eventi attivi, ma solo in lettura.
+-- Rimuove privilegi superflui eventualmente rimasti da migrazioni precedenti.
+revoke all on public.leaderboard from public, anon, authenticated;
+grant select on public.leaderboard to anon, authenticated;
+
 -- Elimina la precedente esposizione anonima di TUTTI gli eventi attivi.
 revoke all on public.live_tracking from public, anon, authenticated;
 
