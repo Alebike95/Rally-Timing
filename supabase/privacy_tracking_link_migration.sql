@@ -28,7 +28,7 @@ begin
   end if;
   return v_hash;
 end;
-$;
+$$;
 
 revoke all on function public.hash_event_tracking_token(uuid) from public, anon, authenticated;
 
