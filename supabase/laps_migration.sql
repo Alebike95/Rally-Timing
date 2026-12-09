@@ -40,8 +40,6 @@ with (security_invoker = false)
 as
 select
   tl.event_id,
-  tl.stage_id,
-  tl.participant_id,
   p.car_number,
   p.crew_name,
   tl.lap_number,
